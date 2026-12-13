@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI Assistant</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ min-height:100vh;
+ background:#020817;
+ color:#eaf7ff;
+ font-family:Arial,sans-serif;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ padding:20px;
+}
+
+.container{width:100%;max-width:500px}
+
+h1{letter-spacing:7px;color:#55cfff}
+
+.orb{
+ width:190px;
+ height:190px;
+ border-radius:50%;
+ margin:35px auto;
+ background:radial-gradient(circle,#b9f5ff 0%,#159bff 30%,#063b9c 65%,#020817 75%);
+ box-shadow:0 0 25px #159bff,0 0 65px #087bff;
+ animation:pulse 2s infinite;
+}
+
+@keyframes pulse{
+ 50%{
+  transform:scale(1.07);
+  box-shadow:0 0 45px #32baff,0 0 90px #087bff
+ }
+}
+
+#status{color:#70dfff;min-height:25px}
+
+input{
+ width:100%;
+ padding:15px;
+ border-radius:25px;
+ border:1px solid #168cff;
+ background:#071a32;
+ color:white;
+ font-size:16px;
+ outline:none;
+}
+
+button{
+ margin:10px 5px;
+ padding:13px 20px;
+ border:0;
+ border-radius:25px;
+ background:#087bff;
+ color:white;
+ font-weight:bold;
+ font-size:14px;
+}
+
+button:active{transform:scale(.96)}
+
+#reply{
+ margin-top:20px;
+ min-height:55px;
+ line-height:1.6;
+ color:#c6eaff;
+}
+
+.small{font-size:12px;color:#789bbd;margin-top:25px}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>J.A.R.V.I.S</h1>
+
+<div class="orb"></div>
+
+<p id="status">SYSTEM ONLINE • READY</p>
+
+<input id="command" placeholder="Ask JARVIS anything...">
+
+<div>
+ <button onclick="runCommand()">ASK JARVIS</button>
+ <button onclick="startListening()">🎤 SPEAK</button>
+ <button onclick="toggleWakeWord()" id="wakeButton">ENABLE JARVIS</button>
+</div>
+
+<div id="reply">
+Hello! I am JARVIS. How can I help you?
+</div>
+
+<p class="small">PERSONAL AI VOICE ASSISTANT</p>
+
+</div>
+
+<script>
+
+const API_URL = "https://jarvis-ai-assistant-ten-dun.vercel.app/api/chat";
+
+const statusText = document.getElementById("status");
+const reply = document.getElementById("reply");
+const input = document.getElementById("command");
+const wakeButton = document.getElementById("wakeButton");
+
+let recognition = null;
+let wakeEnabled = false;
+let speaking = false;
+
+function speak(text){
+
+ reply.textContent = text;
+
+ if("speechSynthesis" in window){
+
+  speechSynthesis.cancel();
+
+  const message = new SpeechSynthesisUtterance(text);
+  message.lang = "en-IN";
+  message.rate = 1;
+  message.pitch = 1;
+
+  message.onstart = () => speaking = true;
+
+  message.onend = () => {
+   speaking = false;
+   statusText.textContent = "SYSTEM ONLINE • READY";
+  };
+
+  speechSynthesis.speak(message);
+ }
+}
+
+async function askAI(message){
+
+ statusText.textContent = "JARVIS IS THINKING...";
+
+ reply.textContent = "Please wait...";
+
+ try{
+
+  const response = await fetch(API_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    message:message
+   })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "AI request failed");
+  }
+
+  if(!data.answer){
+   throw new Error("No answer received");
+  }
+
+  speak(data.answer);
+
+ }catch(error){
+
+  console.error(error);
+
+  speak("Sorry, I could not connect to my AI brain. Please try again.");
+
+  statusText.textContent = "CONNECTION ERROR";
+ }
+}
+
+function processCommand(command){
+
+ command = command.trim();
+
+ if(!command){
+  speak("Please tell me your command.");
+  return;
+ }
+
+ const lower = command.toLowerCase();
+
+ if(lower.includes("open youtube")){
+  speak("Opening YouTube.");
+  setTimeout(()=>{
+   window.open("https://www.youtube.com/","_blank");
+  },700);
+  return;
+ }
+
+ if(lower.includes("open google")){
+  speak("Opening Google.");
+  setTimeout(()=>{
+   window.open("https://www.google.com/","_blank");
+  },700);
+  return;
+ }
+
+ if(lower.includes("time")){
+  speak("The time is "+new Date().toLocaleTimeString());
+  return;
+ }
+
+ if(lower.includes("date")){
+  speak("Today's date is "+new Date().toLocaleDateString());
+  return;
+ }
+
+ if(lower.includes("stop speaking")){
+  speechSynthesis.cancel();
+  statusText.textContent = "SPEECH STOPPED";
+  return;
+ }
+
+ if(lower === "hello" || lower === "hi"){
+  speak("Hello! I am JARVIS. How can I help you?");
+  return;
+ }
+
+ askAI(command);
+}
+
+function runCommand(){
+
+ const command = input.value.trim();
+
+ processCommand(command);
+
+}
+
+function startListening(){
+
+ const SpeechRecognition =
+ window.SpeechRecognition ||
+ window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  speak("Voice recognition is not supported. Please try Chrome.");
+  return;
+ }
+
+ if(recognition){
+  try{recognition.stop();}catch(e){}
+ }
+
+ recognition = new SpeechRecognition();
+
+ recognition.lang = "en-IN";
+ recognition.continuous = false;
+ recognition.interimResults = false;
+
+ statusText.textContent = "LISTENING...";
+
+ recognition.onresult = function(event){
+
+  const transcript = event.results[0][0].transcript;
+
+  input.value = transcript;
+
+  statusText.textContent = "COMMAND RECEIVED";
+
+  processCommand(transcript);
+ };
+
+ recognition.onerror = function(event){
+
+  statusText.textContent = "VOICE ERROR: " + event.error;
+
+ };
+
+ recognition.onend = function(){
+
+  if(!wakeEnabled){
+   statusText.textContent = "SYSTEM ONLINE • READY";
+  }
+
+ };
+
+ try{
+  recognition.start();
+ }catch(error){
+  statusText.textContent = "VOICE START ERROR";
+ }
+
+}
+
+function toggleWakeWord(){
+
+ if(wakeEnabled){
+  wakeEnabled = false;
+
+  if(recognition){
+   try{recognition.stop();}catch(e){}
+  }
+
+  wakeButton.textContent = "ENABLE JARVIS";
+  statusText.textContent = "WAKE WORD OFF";
+  return;
+ }
+
+ const SpeechRecognition =
+ window.SpeechRecognition ||
+ window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  speak("Voice recognition is not supported in this browser.");
+  return;
+ }
+
+ wakeEnabled = true;
+
+ wakeButton.textContent = "DISABLE JARVIS";
+
+ startWakeListening();
+
+ speak("JARVIS is ready. Say JARVIS to activate me.");
+
+}
+
+function startWakeListening(){
+
+ if(!wakeEnabled) return;
+
+ const SpeechRecognition =
+ window.SpeechRecognition ||
+ window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition) return;
+
+ recognition = new SpeechRecognition();
+
+ recognition.lang = "en-IN";
+ recognition.continuous = true;
+ recognition.interimResults = false;
+
+ recognition.onresult = function(event){
+
+  const transcript =
+  event.results[event.results.length - 1][0].transcript.trim();
+
+  const lower = transcript.toLowerCase();
+
+  if(lower.includes("jarvis")){
+
+   const command = transcript.replace(/jarvis/ig,"").trim();
+
+   if(command){
+    input.value = command;
+    processCommand(command);
+   }else{
+    speak("చెప్పండి, నేను వింటున్నాను.");
+    startListening();
+   }
+
+  }
+
+ };
+
+ recognition.onerror = function(){
+  statusText.textContent = "VOICE RECOGNITION INTERRUPTED";
+ };
+
+ recognition.onend = function(){
+
+  if(wakeEnabled && !speaking){
+   setTimeout(startWakeListening,1000);
+  }
+
+ };
+
+ try{
+  recognition.start();
+  statusText.textContent = "JARVIS WAKE WORD ACTIVE";
+ }catch(error){
+  statusText.textContent = "PLEASE ENABLE MICROPHONE";
+ }
+
+}
+
+input.addEventListener("keydown",function(event){
+
+ if(event.key === "Enter"){
+  runCommand();
+ }
+
+});
+
+</script>
+
+</body>
+</html>
