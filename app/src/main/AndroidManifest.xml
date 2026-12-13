@@ -13,6 +13,9 @@
         android:required="true" />
 
     <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <package android:name="com.google.android.youtube" />
         <package android:name="com.instagram.android" />
         <package android:name="com.whatsapp" />
@@ -43,5 +46,6 @@
     </application>
 
 </manifest>
+
 
 
