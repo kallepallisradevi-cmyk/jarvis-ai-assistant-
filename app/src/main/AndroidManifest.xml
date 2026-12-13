@@ -12,6 +12,12 @@
         android:name="android.hardware.microphone"
         android:required="true" />
 
+    <queries>
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.whatsapp" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:label="JARVIS"
@@ -35,5 +41,7 @@
             android:foregroundServiceType="microphone" />
 
     </application>
+
 </manifest>
+
 
