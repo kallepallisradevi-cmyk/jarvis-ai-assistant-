@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;background:#020817;color:#eaf7ff;
+ font-family:Arial,sans-serif;display:flex;align-items:center;
+ justify-content:center;text-align:center;padding:20px;
+}
+.container{width:100%;max-width:500px}
+h1{letter-spacing:7px;color:#55cfff}
+.orb{
+ width:190px;height:190px;border-radius:50%;margin:35px auto;
+ background:radial-gradient(circle,#b9f5ff 0%,#159bff 30%,#063b9c 65%,#020817 75%);
+ box-shadow:0 0 25px #159bff,0 0 65px #087bff;
+ animation:pulse 2s infinite;
+}
+@keyframes pulse{
+ 50%{transform:scale(1.07);box-shadow:0 0 45px #32baff,0 0 90px #087bff}
+}
+#status{color:#70dfff;min-height:25px}
+input{
+ width:100%;padding:15px;border-radius:25px;border:1px solid #168cff;
+ background:#071a32;color:white;font-size:16px;outline:none;
+}
+button{
+ margin:10px 5px;padding:13px 20px;border:0;border-radius:25px;
+ background:#087bff;color:white;font-weight:bold;font-size:14px;
+}
+button:active{transform:scale(.96)}
+#reply{margin-top:20px;min-height:55px;line-height:1.6;color:#c6eaff}
+.small{font-size:12px;color:#789bbd;margin-top:25px}
+</style>
+</head>
+<body>
+<div class="container">
+ <h1>J.A.R.V.I.S</h1>
+ <div class="orb"></div>
+ <p id="status">SYSTEM ONLINE • READY</p>
+
+ <input id="command" placeholder="Type your command here...">
+
+ <div>
+  <button onclick="runCommand()">ASK JARVIS</button>
+  <button onclick="startListening()">🎤 SPEAK</button>
+ </div>
+
+ <div id="reply">Hello! I am JARVIS. How can I help you?</div>
+ <p class="small">PERSONAL BROWSER ASSISTANT</p>
+</div>
+
+<script>
+const statusText=document.getElementById("status");
+const reply=document.getElementById("reply");
+const input=document.getElementById("command");
+
+function speak(text){
+ reply.textContent=text;
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+  const message=new SpeechSynthesisUtterance(text);
+  message.lang="en-IN";
+  speechSynthesis.speak(message);
+ }
+}
+
+function runCommand(){
+ const command=input.value.trim().toLowerCase();
+ if(!command){speak("Please tell me your command.");return;}
+
+ if(command.includes("hello") || command.includes("హలో")){
+  speak("Hello! I am JARVIS. I am ready.");
+ }
+ else if(command.includes("time") || command.includes("సమయం")){
+  speak("The time is "+new Date().toLocaleTimeString());
+ }
+ else if(command.includes("date") || command.includes("తేదీ")){
+  speak("Today's date is "+new Date().toLocaleDateString());
+ }
+ else if(command.includes("youtube")){
+  speak("Opening YouTube.");
+  setTimeout(()=>window.open("https://www.youtube.com/","_blank"),700);
+ }
+ else if(command.includes("google")){
+  speak("Opening Google.");
+  setTimeout(()=>window.open("https://www.google.com/","_blank"),700);
+ }
+ else if(command.includes("thank")){
+  speak("You are welcome. I am always ready to help.");
+ }
+ else if(command.includes("who are you")){
+  speak("I am JARVIS, your personal browser assistant.");
+ }
+ else if(command.includes("stop")){
+  speechSynthesis.cancel();
+  reply.textContent="Speech stopped.";
+ }
+ else{
+  speak("Sorry, I do not know that command yet. Please try time, date, YouTube or Google.");
+ }
+}
+
+function startListening(){
+ const SpeechRecognition=window.SpeechRecognition || window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  speak("Voice recognition is not supported in this browser. Please try Chrome.");
+  return;
+ }
+ const recognition=new SpeechRecognition();
+ recognition.lang="en-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ statusText.textContent="LISTENING...";
+ recognition.onresult=function(event){
+  input.value=event.results[0][0].transcript;
+  statusText.textContent="COMMAND RECEIVED";
+  runCommand();
+ };
+ recognition.onerror=function(){
+  statusText.textContent="VOICE ERROR • TRY AGAIN";
+ };
+ recognition.onend=function(){
+  if(statusText.textContent==="LISTENING..."){
+   statusText.textContent="SYSTEM ONLINE • READY";
+  }
+ };
+ recognition.start();
+}
+
+input.addEventListener("keydown",function(event){
+ if(event.key==="Enter")runCommand();
+});
+</script>
+</body>
+</html>
